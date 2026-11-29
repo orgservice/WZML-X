@@ -1,4 +1,4 @@
-from asyncio import Lock, ensure_future, gather, sleep
+from asyncio import ensure_future, gather, sleep
 from logging import getLogger
 from os import path as ospath, walk
 from re import match as re_match, sub as re_sub
@@ -73,7 +73,6 @@ class TelegramUploader:
         self._error = ""
         self._upload_seq = []
         self._msg_to_seq = {}
-        self._rename_lock = Lock()
 
     async def _user_settings(self):
         settings_map = {
@@ -215,21 +214,7 @@ class TelegramUploader:
         old_path = ospath.join(dirpath, pre_file_)
         new_path = ospath.join(dirpath, file_)
         if old_path != new_path:
-            async with self._rename_lock:
-                if await aiopath.exists(new_path):
-                    name, ext = ospath.splitext(file_)
-                    count = 1
-                    while True:
-                        tag = f"~{count}"
-                        cand = f"{name[: max(64 - len(ext) - len(tag), 1)]}{tag}{ext}"
-                        if not await aiopath.exists(ospath.join(dirpath, cand)):
-                            break
-                        count += 1
-                    LOGGER.warning(
-                        f"Name collision for {pre_file_}: {file_} already exists, using {cand}"
-                    )
-                    new_path = ospath.join(dirpath, cand)
-                await rename(old_path, new_path)
+            await rename(old_path, new_path)
 
         return new_path, cap_mono
 
